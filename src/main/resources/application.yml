@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: mcp-server
+  ai:
+    mcp:
+      server:
+        name: weather-tools-server
+        version: 1.0.0
+        type: SYNC
+        protocol: STREAMABLE
+        annotation-scanner:
+          enabled: true
+        streamable-http:
+          mcp-endpoint: /weather-tools
+server:
+  port: 8080
