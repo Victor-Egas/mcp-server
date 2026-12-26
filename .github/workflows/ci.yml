@@ -1,5 +1,5 @@
 
-name: Weather MCP Server - CI
+name: Weather MCP Server - CI/CD
 
 on:
   push:
@@ -9,9 +9,13 @@ on:
     branches:
       - develop
 
+permissions:
+  contents: read
+  id-token: write
+
 jobs:
   build:
-    name: Build and Test
+    name: Build, Test and Push to ACR
     runs-on: ubuntu-latest
 
     steps:
@@ -29,4 +33,25 @@ jobs:
         run: mvn -B clean verify
 
       - name: Build Docker image
-        run: docker build -t weather-mcp-server:${{ github.sha }} .
+        run: |
+          docker build -t weather-mcp-server:${{ github.sha }} .
+          docker tag weather-mcp-server:${{ github.sha }} ${{ secrets.ACR_LOGIN_SERVER }}/weather-mcp-server:${{ github.sha }}
+          docker tag weather-mcp-server:${{ github.sha }} ${{ secrets.ACR_LOGIN_SERVER }}/weather-mcp-server:latest
+
+      - name: Azure Login
+        if: github.event_name == 'push'
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Login to ACR
+        if: github.event_name == 'push'
+        run: az acr login --name acrfadecktech
+
+      - name: Push Docker image to ACR
+        if: github.event_name == 'push'
+        run: |
+          docker push ${{ secrets.ACR_LOGIN_SERVER }}/weather-mcp-server:${{ github.sha }}
+          docker push ${{ secrets.ACR_LOGIN_SERVER }}/weather-mcp-server:latest
